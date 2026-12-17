@@ -1,0 +1,24 @@
+# NBA Game Intelligence
+
+NBA game prediction model and dashboard, the basketball counterpart of [NHL-Daily-Game-Analysis](https://github.com/JamisP/NHL-Daily-Game-Analysis) and [NFL-Game-Analysis](https://github.com/JamisP/NFL-Game-Analysis). It uses only free data: ESPN schedules and box scores from [sportsdataverse / hoopR](https://github.com/sportsdataverse/sportsdataverse-data/releases), per-game DraftKings lines and referee crews from [hoopR-nba-raw](https://github.com/sportsdataverse/hoopR-nba-raw), and ESPN's injury report and scoreboard odds for live games.
+
+## Models
+- **A: Traditional.** Margin-of-victory Elo, win % and last-10 margin.
+- **B: Efficiency.** Opponent-adjusted offensive/defensive rating per 100 possessions and the four factors.
+- **C: Players & availability.** Box-score + plus-minus player ratings, talent available, talent missing, rotation minutes lost, top-3 strength.
+- **D: Context.** Rest, back-to-backs, 3-in-4, games in 7 days, travel, time zones, altitude, road-trip / homestand length.
+- **E: Ensemble (main).** Every input above, regularised logistic regression.
+
+Trained 2014-15 to 2021-22, regularisation chosen on 2022-23 and 2023-24, refit through 2023-24 and frozen. Holdout 2024-25 to Dec 16, 2026: 3,039 games, E 67.7% right. On the 1,461 games with a line, E Brier 0.2066 vs 0.2006 for the no-vig market (market clearly better). Historical absences are the ones that actually happened; live forecasts use the injury report.
+
+## Run
+```
+pip install -r requirements.txt
+# first run downloads ~15 MB of season files plus per-game summaries
+sh pipeline/daily_refresh.sh 2026-12-17,2026-12-18 "pull time label"
+```
+`daily_refresh.sh` expects `live/injuries_<date>.txt` (team nickname|player|status|note) and `live/odds_<date>.json` pulled from site.api.espn.com beforehand (the cloud workspace can't reach ESPN, so these are pulled through a browser). It rebuilds features (`features.py`, walk-forward, pregame only), trains/evaluates (`train.py`, `build_data.py`), writes `site/data.json` and appends to `locks/forecast_locks.csv`.
+
+Scripts use `/tmp/nbadata` and `/tmp/nbawork` as working folders and `/mnt/project-files/nba` as the project store; change those paths to run elsewhere.
+
+`locks/` holds timestamped pregame forecasts. They are never edited after tip-off.
