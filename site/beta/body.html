@@ -1,0 +1,126 @@
+<body>
+<header>
+<div class="eyebrow">Sports predictions / NBA</div>
+<h1>NBA Game Intelligence<span class="tag">Beta</span></h1>
+<div class="chips" id="chips"><span class="chip">Loading model data…</span></div>
+</header>
+<main>
+<nav class="nav" aria-label="Sections">
+<button data-tab="today" class="active">Today</button><button data-tab="teams">Power ratings</button><button data-tab="players">Players</button><button data-tab="avail">Injuries</button><button data-tab="how" class="how">How the model works</button>
+</nav>
+
+<section id="today">
+<div class="sectionhead"><h2 id="slateTitle">Today</h2><label class="muted">Date <select id="daySel" aria-label="Date"></select></label></div>
+<div class="two">
+<div class="panel"><h2>At a glance</h2><ul class="glance" id="glance"></ul></div>
+<div class="panel"><div class="sectionhead"><h2>Scorecard against the betting market</h2><button class="link" data-go="how:score">Full scorecard</button></div><div id="score"></div></div>
+</div>
+<div class="sectionhead" style="margin-top:22px"><h2>Games, with why the model leans</h2><label class="muted">Sort <select id="sortSel" aria-label="Sort games"><option value="time">Start time</option><option value="conf">Most confident first</option><option value="gap">Biggest gap with the market</option></select></label></div>
+<p class="muted" style="margin:0">Each card shows our model's win chance and the three inputs pushing it hardest. Tap a game for the full verdict.</p>
+<div class="cards" id="cards"></div>
+<div class="two" style="margin-top:6px">
+<div class="panel"><div class="sectionhead"><h2>Player scenarios</h2><span class="muted">If a key player sits</span></div><div id="starters"></div><p class="muted" style="margin:8px 0 0">Approximate: re-runs our model with that player's value added back or taken away. A late scratch also moves the betting line.</p></div>
+<div class="panel"><div class="sectionhead"><h2>Which factors really help</h2><button class="link" data-go="how:perf">Full test</button></div><p class="muted" style="margin:0 0 10px">How much each factor, on its own, improves forecasts over just knowing who is at home. Tested on games from 2024–25 on that the model never saw.</p><div id="factors"></div></div>
+</div>
+</section>
+
+<section id="game" hidden>
+<button class="back" id="backBtn">← All games</button>
+<div id="gameBody"></div>
+</section>
+
+<section id="teams" hidden><div class="panel">
+<h2>Power ratings · all 30 teams</h2>
+<p class="muted">Opponent-adjusted offensive and defensive rating per 100 possessions from a weighted ridge regression (recent games count more; last season carries in at reduced weight), so values are pulled toward average. Ranks run 1 = best. Elo uses margin of victory with a 75% season carry-over. "Talent out" is the player value currently missing on the injury report.</p>
+<div class="controls"><label class="muted">Sort <select id="teamSort"><option value="net">Net rating</option><option value="elo">Elo</option><option value="ortg">Offense</option><option value="drtg">Defense</option><option value="pace">Pace</option><option value="miss_val">Talent out</option></select></label></div>
+<div class="scroll"><table><thead><tr><th>Team</th><th>Record</th><th>L10</th><th>Net</th><th>Off rtg (rk)</th><th>Def rtg (rk)</th><th>Pace (rk)</th><th>eFG% (rk)</th><th>Opp eFG% (rk)</th><th>TOV% (rk)</th><th>OREB% (rk)</th><th>DREB% (rk)</th><th>3PA rate</th><th>Elo (rk)</th><th>Talent out</th></tr></thead><tbody id="teamBody"></tbody></table></div>
+</div></section>
+
+<section id="players" hidden>
+<div class="panel"><h2>Player ratings · 2026–27</h2><p class="muted">Rating is the model's player input: a box-score composite per 36 minutes (Game Score) plus a share of on-court plus-minus, weighted toward recent games and shrunk toward a bench-level prior until a player has minutes. Value multiplies the rating above replacement by minutes per game; it is what a team loses when that player sits. Stats are recent-weighted per game.</p>
+<div class="controls"><input id="plQ" placeholder="Search player or team" aria-label="Search players"><label class="muted">Sort <select id="plSort"><option value="val">Value</option><option value="rating">Rating</option><option value="pts">Points</option><option value="reb">Rebounds</option><option value="ast">Assists</option><option value="mpg">Minutes</option></select></label></div>
+<div class="scroll" style="max-height:620px"><table><thead><tr><th>Player</th><th class="l">Team</th><th class="l">Pos</th><th>Value</th><th>Rating</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>3PM</th><th>Stl</th><th>Blk</th><th class="l">Status</th></tr></thead><tbody id="plBody"></tbody></table></div></div>
+</section>
+
+<section id="avail" hidden>
+<div class="panel"><div class="sectionhead"><h2>Injuries &amp; availability</h2><span class="muted" id="avStamp"></span></div>
+<p class="muted">Every rotation player on the current injury report, with the share of his team's talent he carries. Out counts as 0% to play; Day-To-Day as 50% (85% if the note says probable, 15% if doubtful). A player listed with a different team (pending trade) is out for his old team.</p>
+<div class="controls"><label class="muted">Team <select id="avTeam" aria-label="Team"><option value="">All teams</option></select></label></div>
+<div class="scroll"><table class="stack"><thead><tr><th class="l">Team</th><th class="l">Player</th><th class="l">Status</th><th>Chance to play</th><th>Value</th><th>Min</th><th class="l">Latest note</th></tr></thead><tbody id="avBody"></tbody></table></div></div>
+<div class="panel"><h2>Why availability timing matters</h2>
+<p class="muted">The NHL lesson was that a pregame input is only as good as what is actually known at lock time. This test runs model E over the same holdout games three ways.</p>
+<div class="scroll"><table><thead><tr><th class="l">Absences the model is told about</th><th>Brier</th><th>Picks right</th><th>Gap to market</th></tr></thead><tbody id="atBody"></tbody></table></div>
+<p class="muted" id="atNote"></p></div>
+</section>
+
+<section id="how" hidden>
+<div class="panel"><h2>How the model works</h2>
+<p style="margin:0 0 6px">Our main forecast (called model E below) blends four smaller models: A uses records and Elo, B efficiency and the four factors, C the players available, D only schedule and travel. It was trained on 2014–15 to 2023–24 and then frozen, so every game since is a fair test. Since Dec 17, 2026 each forecast is also locked before tip-off. These pages hold the full accuracy record and method.</p>
+<details><summary class="muted" style="cursor:pointer">Words used on these pages</summary>
+<dl class="gloss">
+<dt>Accuracy score (Brier)</dt><dd>Average squared miss of the win chance: 0.25 is a coin flip, lower is better.</dd>
+<dt>Log loss</dt><dd>Another accuracy score that punishes confident misses harder. Lower is better.</dd>
+<dt>Betting market (no-vig)</dt><dd>The sportsbook moneyline turned into a fair win chance by removing the bookmaker's margin.</dd>
+<dt>Holdout / test games</dt><dd>Games the model never saw while it was being built.</dd>
+<dt>Locked forecast</dt><dd>A forecast saved with a timestamp before the game starts and never edited afterwards.</dd>
+<dt>95% range</dt><dd>The margin of error. If it includes zero, the model and the market are too close to call.</dd>
+<dt>Paper bets</dt><dd>Practice bets tracked on paper to test the model; no money is placed.</dd>
+</dl></details>
+</div>
+<div class="tabs" id="howTabs"><button data-how="score" class="active">Scorecard</button><button data-how="mvm">Today vs the market</button><button data-how="lab">Every sub-model</button><button data-how="history">Past games</button><button data-how="perf">Factor tests &amp; calibration</button><button data-how="data">Data &amp; method</button></div>
+<div data-hp="score"><section class="panel" aria-labelledby="recTitle">
+<div class="sectionhead"><h2 id="recTitle">Standing records</h2><span class="muted" id="recSub"></span></div>
+<div id="kpis" class="grid"></div>
+<div class="scroll"><table><thead><tr><th>Model</th><th>2026–27 record</th><th>Win %</th><th>Last 7 days</th><th>Last night</th><th>2026–27 Brier</th><th>2025–26 record</th><th>2025–26 Brier</th></tr></thead><tbody id="recBody"></tbody></table></div>
+<p class="muted" id="recNote" style="margin:8px 0 0"></p>
+</section>
+<section class="panel" aria-labelledby="mtTitle">
+<div class="sectionhead"><h2 id="mtTitle">Models vs the sportsbook market</h2><span class="muted" id="mtSub"></span></div>
+<div class="scroll"><table><thead><tr><th>Model</th><th>Picks right</th><th>Brier</th><th>Brier gap (model − market)</th><th>Log loss</th><th>When they disagree (model right)</th></tr></thead><tbody id="mtBody"></tbody></table></div>
+<p class="muted" style="margin:8px 0 0">Lower Brier and log loss are better; a negative gap means the model beat the market. The market is the no-vig DraftKings moneyline recorded by ESPN, close to the closing line, the toughest public benchmark there is. The 95% range comes from resampling games; while it sits above zero the market is genuinely better.</p>
+</section></div>
+<div data-hp="mvm" hidden><div class="panel">
+<div class="sectionhead"><h2>Model vs market · biggest gaps first</h2><span class="muted" id="mvmDay"></span></div>
+<p class="muted">Ranked by how far model E sits from the no-vig moneyline. A big gap usually means the market knows something the model can't see yet (a late scratch, a rest night, trade news). It is not a betting recommendation: over the holdout, flat bets on 3+ point gaps lost money.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Game</th><th>Model E (home)</th><th>Market (home)</th><th>Gap</th><th>Model margin</th><th>Spread (home)</th><th>Model total</th><th>Market total</th><th class="l">Model leans</th></tr></thead><tbody id="mvmBody"></tbody></table></div>
+</div></div>
+<div data-hp="lab" hidden><div class="panel">
+<h2>Model Lab · every sub-model</h2>
+<p class="muted">All columns are home-win probabilities. A traditional (Elo, win %, recent margin), B efficiency (opponent-adjusted net rating and the four factors), C players &amp; availability (talent on the floor, talent missing, minutes lost, top-3 strength), D context only (rest, back-to-backs, schedule density, travel, time zones, altitude, road trip length; it knows nothing about team strength, so it sits near 50%). E combines every input in one regularised model.</p>
+<div class="controls"><button id="copyLab">Copy forecast CSV</button><span class="muted" id="copyMsg" role="status"></span></div>
+<div class="scroll"><table><thead><tr><th>Game</th><th>Tip (ET)</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E (main)</th><th>Elo</th><th>Market</th><th>Proj. score</th></tr></thead><tbody id="labBody"></tbody></table></div>
+</div></div>
+<div data-hp="history" hidden><div class="panel">
+<h2>Test games · 2024–25 to today</h2>
+<p class="muted">Retrospective predictions from coefficients frozen at the end of 2023–24, using only information available before each tip-off, except that player absences are the ones that actually happened (see Injuries &amp; availability). Market lines are available for 2025–26 (about 80% of games) and all of 2026–27. Live locks start tonight.</p>
+<div class="controls"><input id="histQ" placeholder="Filter team or date" aria-label="Filter history"><select id="histSeason" aria-label="Season"><option value="">All seasons</option><option value="2027">2026–27</option><option value="2026">2025–26</option><option value="2025">2024–25</option></select></div>
+<div class="scroll" style="max-height:560px"><table class="stack"><thead><tr><th>Date</th><th class="l">Game</th><th>Final</th><th>Model E (home)</th><th>Market (home)</th><th class="l">E pick</th><th class="l">Market pick</th></tr></thead><tbody id="histBody"></tbody></table></div>
+<p class="muted" id="histCount"></p>
+</div></div>
+<div data-hp="perf" hidden>
+<div class="panel"><h2>Does each input earn its place?</h2>
+<p class="muted">Your framework ranked inputs by expected importance. This test measures them on the holdout: "alone" is how much each input improves on home court only (Brier points × 1000); "drop" is how much worse model E gets without it. Strength inputs overlap heavily, so dropping any one of them costs little.</p>
+<div class="scroll"><table><thead><tr><th>Input</th><th class="l">Your priority</th><th>Predictive value alone</th><th></th><th>Cost of dropping it from E</th></tr></thead><tbody id="facBody"></tbody></table></div>
+<p class="muted" id="facNote"></p></div>
+<div class="panel"><h2>Schedule and travel spots, 2014–15 to today</h2><p class="muted">Home win rate in each situation against what a strength-only model expected. Positive means the home side did better than its strength alone suggests. Standard error in brackets; differences under about two standard errors are noise.</p>
+<div class="scroll"><table><thead><tr><th class="l">Situation</th><th>Games</th><th>Home won</th><th>Expected</th><th>Difference</th></tr></thead><tbody id="ctxBody"></tbody></table></div></div>
+<div class="panel"><h2>Season by season</h2><div class="scroll"><table><thead><tr><th>Season</th><th>Games</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>Market</th></tr></thead><tbody id="seasBody"></tbody></table></div><p class="muted">Cells show accuracy and Brier score; the market column covers only games with a line. Validation seasons used to choose regularisation are listed below.</p>
+<div class="scroll"><table><thead><tr><th>Validation 2022–23 and 2023–24 (trained 2014–15 to 2021–22)</th><th>Games</th><th>Accuracy</th><th>Brier</th></tr></thead><tbody id="valBody"></tbody></table></div></div>
+<div class="two"><div class="panel"><h2>Calibration · model E</h2><div class="scroll"><table><thead><tr><th>Favorite's chance</th><th>Games</th><th>Predicted</th><th>Actually won</th></tr></thead><tbody id="calBody"></tbody></table></div></div>
+<div class="panel"><h2>Home court by season</h2><div class="scroll" style="max-height:330px"><table><thead><tr><th>Season</th><th>Home games</th><th>Home win %</th></tr></thead><tbody id="hcaBody"></tbody></table></div><p class="muted">The model uses one home-court term learned over many seasons, not this season's rate.</p></div></div>
+<div class="panel"><h2>Against the spread and paper bets</h2><div class="scroll"><table><thead><tr><th>Model margin differs from spread by</th><th>Games</th><th>Record ATS</th><th>Cover %</th></tr></thead><tbody id="atsBody"></tbody></table></div>
+<p id="betLine"></p><p class="muted">52.4% is break-even at standard −110 pricing. Paper bets put $1 on any side model E rates 3+ points above the no-vig market, at the listed moneyline. The blended plan follows the NHL review: 70% market, 30% model, bet when the blend sits 1.5+ points off the market.</p></div>
+<div class="panel"><h2>Model E weights</h2><p class="muted">Standardised logistic coefficients (positive favours the home side when the home team is better on that input).</p><div id="coefBars" class="why"></div></div>
+</div>
+<div data-hp="data" hidden><div class="panel">
+<h2>Data coverage and method</h2>
+<div id="method"></div>
+<h3>Sources</h3>
+<p><a href="https://github.com/sportsdataverse/sportsdataverse-data/releases">sportsdataverse / hoopR data releases</a> (ESPN schedules, team and player box scores, 2013–14 to today) · <a href="https://github.com/sportsdataverse/hoopR-nba-raw">hoopR raw game summaries</a> (DraftKings lines and referee crews per game) · <a href="https://www.espn.com/nba/injuries">ESPN NBA injuries</a> and scoreboard odds (pulled through your computer's browser, because this workspace cannot reach ESPN or NBA.com directly)</p>
+<h3>Known gaps</h3>
+<ul id="gaps"></ul>
+</div></div>
+</section>
+
+<footer>NBA Game Intelligence Beta · Research model built on free ESPN / hoopR data · Not betting advice</footer>
+</main>

@@ -22,3 +22,11 @@ sh pipeline/daily_refresh.sh 2026-12-17,2026-12-18 "pull time label"
 Scripts use `/tmp/nbadata` and `/tmp/nbawork` as working folders and `/mnt/project-files/nba` as the project store; change those paths to run elsewhere.
 
 `locks/` holds timestamped pregame forecasts. They are never edited after tip-off.
+
+## Dashboard (Beta layout, Dec 2026)
+`site/index.html` is the Beta layout of the dashboard:
+- **Today:** each game's win chance with the three things pushing the model hardest, a scorecard of forecasts locked before tip-off against the betting market, player scenarios (how the odds move if a listed player sits or plays), and a test of which factors really help.
+- **Game page** (`#game-<id>`): a one-paragraph verdict and the top 3 reasons, the other side's case, then the detailed tabs.
+- **How the model works** (`#how-<tab>`): every accuracy, method and data tab from v1.0.
+
+It is built from the files in `site/beta/` (`python3 site/beta/build.py`) and reads `site/data.json`, so the daily refresh only needs to publish `data.json`.
