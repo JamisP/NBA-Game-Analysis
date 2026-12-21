@@ -18,8 +18,8 @@ What it does:
 Downloaded data goes in `data/` (git-ignored, about 15 MB plus game summaries). Set `NBA_DATA` to put it elsewhere.
 
 ## One-time setup
-Two files used to live only in Claude's project storage and must be copied into the repo once:
-- `models/v1_0/odds_refs.csv`: historical DraftKings lines and referees for 2014 on (the model's market history).
-- `locks/forecast_locks.csv`: every forecast locked before tip-off so far.
+Two files are kept up to date in Claude's project storage by the old scheduled refresh. Copy them into the repo once before switching over:
+- `models/v1_0/odds_refs.csv`: historical DraftKings lines and referees for 2014 on (the model's market history). Not in the repo yet; the refresh stops with a message until it is.
+- `locks/forecast_locks.csv`: every forecast locked before tip-off. The repo copy is behind the live one.
 
 Each season, raise `SEASONS` in `pipeline/features.py` and pass `--season` for the new ESPN season year.
