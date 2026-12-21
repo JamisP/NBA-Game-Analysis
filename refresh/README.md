@@ -23,3 +23,14 @@ Two files are kept up to date in Claude's project storage by the old scheduled r
 - `locks/forecast_locks.csv`: every forecast locked before tip-off. The repo copy is behind the live one.
 
 Each season, raise `SEASONS` in `pipeline/features.py` and pass `--season` for the new ESPN season year.
+
+## Running it on GitHub Actions
+`.github/workflows/refresh.yml` runs the refresh on GitHub's servers on a schedule (Eastern time), commits the new data files and forecasts back to `main`, and then `pages.yml` republishes the dashboard.
+
+Setup, once (Settings tab of this repo):
+1. **Actions > General > Workflow permissions:** choose "Read and write permissions" so the workflow can commit results.
+2. **Pages:** set Source to "GitHub Actions". Then under **Secrets and variables > Actions > Variables**, add `PAGES_ENABLED` = `true`. The dashboard is then live at `https://jamisp.github.io/<repo name>/` and updates after every run.
+3. Copy in the one-time setup files listed above, then test with **Actions > (this workflow) > Run workflow**.
+4. When the test run looks right, add the variable `REFRESH_ENABLED` = `true` to turn the schedule on, and turn off the matching Claude scheduled task so the two don't both run.
+
+Delete `REFRESH_ENABLED` (or set it to anything else) to pause the schedule. GitHub can start scheduled runs a few minutes late at busy times.
