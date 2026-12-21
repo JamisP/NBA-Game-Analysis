@@ -2,6 +2,7 @@
 # Daily NBA refresh. Usage: daily_refresh.sh YYYY-MM-DD,YYYY-MM-DD "<injury pull label>"
 # Expects /tmp/nbawork/live/injuries_<first date>.txt and odds_<first date>.json written beforehand.
 set -e
+export NBA_DATA=/tmp/nbadata NBA_WORK=/tmp/nbawork  # folders the pipeline scripts use in the Claude workspace
 PF=/mnt/project-files/nba
 mkdir -p /tmp/nbadata/raw /tmp/nbadata/json /tmp/nbawork/live /tmp/nbawork/site /home/claude/nba_site
 pip install -q pyarrow scikit-learn >/dev/null 2>&1 || true

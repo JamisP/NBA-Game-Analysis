@@ -1,11 +1,16 @@
 """Evaluate frozen NBA models, score today's slate with live injuries and odds, write data.json for the dashboard."""
 import pandas as pd, numpy as np, json, pickle, re, sys, datetime as dt
+import os as _os
+_ROOT = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+DATA = _os.environ.get('NBA_DATA', _os.path.join(_ROOT, 'data'))
+RAW = _os.path.join(DATA, 'raw'); JSONDIR = _os.path.join(DATA, 'json')
+WORK = _os.environ.get('NBA_WORK', _os.path.join(DATA, 'work')); _os.makedirs(WORK, exist_ok=True)
 import warnings; warnings.filterwarnings('ignore')
 sys.argv = ['x']
-exec(open('/tmp/nbawork/train.py').read().split("if __name__")[0])
+exec(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'train.py')).read().split("if __name__")[0])
 d, done, models, rm, scm, rt, sct, tcols, resid_sd, valid, best, trf = run()
-S = pickle.load(open('/tmp/nbawork/players_state.pkl', 'rb')); P, REPL, ROSTER, GI = S['P'], S['REPL'], S['roster'], S['gi']
-teams = pd.read_parquet('/tmp/nbadata/raw/team_box_2027.parquet')[['team_id','team_abbreviation','team_display_name','team_color','team_alternate_color']].drop_duplicates('team_id')
+S = pickle.load(open(WORK + '/players_state.pkl', 'rb')); P, REPL, ROSTER, GI = S['P'], S['REPL'], S['roster'], S['gi']
+teams = pd.read_parquet(RAW + '/team_box_2027.parquet')[['team_id','team_abbreviation','team_display_name','team_color','team_alternate_color']].drop_duplicates('team_id')
 teams['team_id'] = teams.team_id.astype(str)
 ABBR = {'GS':'GSW','NY':'NYK','SA':'SAS','NO':'NOP','UTAH':'UTA','WSH':'WAS'}
 T = {r.team_id: {'ab': ABBR.get(r.team_abbreviation, r.team_abbreviation), 'espn': r.team_abbreviation, 'name': r.team_display_name, 'col': '#' + str(r.team_color), 'nick': r.team_display_name.split()[-1]} for r in teams.itertuples()}
@@ -13,8 +18,8 @@ byespn = {v['espn']: k for k, v in T.items()}; bynick = {v['nick']: k for k, v i
 import os
 LIVE_DATES = os.environ.get('LIVE_DATES', '2026-12-17,2026-12-18').split(',')
 NOW = LIVE_DATES[0]
-INJ = os.environ.get('INJ', '/tmp/nbawork/live/injuries_2026-12-17.txt')
-ODDS = os.environ.get('ODDS', '/tmp/nbawork/live/odds_2026-12-17.json')
+INJ = os.environ['INJ']
+ODDS = os.environ['ODDS']
 INJ_PULL = os.environ.get('INJ_PULL', '2026-12-17 21:15 UTC (4:15 PM ET)')
 
 def imp(m):
@@ -24,7 +29,7 @@ def payout(m):
     m = float(str(m).replace('+', '')); return 100/(-m) if m < 0 else m/100
 
 # ---------- market for history ----------
-O = pd.read_csv('/tmp/nbawork/odds_refs.csv', dtype={'game_id': str}).dropna(subset=['home_ml','away_ml'])
+O = pd.read_csv(WORK + '/odds_refs.csv', dtype={'game_id': str}).dropna(subset=['home_ml','away_ml'])
 O['mkt'] = [imp(h)/(imp(h)+imp(a)) for h, a in zip(O.home_ml, O.away_ml)]
 d = d.merge(O[['game_id','mkt','spread','total','home_ml','away_ml','ref1','ref2','ref3']].rename(columns={'total': 'total_line'}), on='game_id', how='left')
 done = d[d.y.notna()]
@@ -277,7 +282,7 @@ for r in ho.sort_values('date', ascending=False).itertuples():
 
 # ---------- grade live locks (last lock per game made before tip) ----------
 live_locks = None
-lockpath = os.environ.get('LOCKDIR', '/tmp/nbawork/locks') + '/forecast_locks.csv'
+lockpath = os.environ.get('LOCKDIR', _os.path.join(_ROOT, 'locks')) + '/forecast_locks.csv'
 if os.path.exists(lockpath):
     L = pd.read_csv(lockpath, dtype={'game_id': str})
     L = L.sort_values('locked_utc').groupby('game_id').tail(1)
@@ -301,17 +306,17 @@ def clean(o):
     if isinstance(o, (np.floating, float)): return None if np.isnan(o) else round(float(o), 4)
     if isinstance(o, np.integer): return int(o)
     return o
-json.dump(clean(out), open('/tmp/nbawork/data.json', 'w'), separators=(',', ':'))
+json.dump(clean(out), open(WORK + '/data.json', 'w'), separators=(',', ':'))
 # append-only lock file
 import os
-LOCKDIR = os.environ.get('LOCKDIR', '/tmp/nbawork/locks'); os.makedirs(LOCKDIR, exist_ok=True)
+LOCKDIR = os.environ.get('LOCKDIR', _os.path.join(_ROOT, 'locks')); os.makedirs(LOCKDIR, exist_ok=True)
 lockf = LOCKDIR + '/forecast_locks.csv'
 new = not os.path.exists(lockf)
 with open(lockf, 'a') as f:
     if new: f.write('locked_utc,model_version,game_id,tip_et,away,home,A,B,C,D,E,market_novig,spread,total_line,proj_margin,proj_total\n')
     for g in slate:
         f.write(f"{stamp},v1.0,{g['id']},{g['date']} {g['time']},{g['away']},{g['home']},{g['A']:.4f},{g['B']:.4f},{g['C']:.4f},{g['D']:.4f},{g['E']:.4f},{'' if g['mkt'] is None else round(g['mkt'],4)},{'' if g['spread'] is None else g['spread']},{'' if g['total_line'] is None else g['total_line']},{g['margin']:.2f},{g['total']:.1f}\n")
-print('ok', len(slate), 'slate', len(hist), 'hist', os.path.getsize('/tmp/nbawork/data.json'))
+print('ok', len(slate), 'slate', len(hist), 'hist', os.path.getsize(WORK + '/data.json'))
 print(json.dumps(hold, indent=0)[:1500])
 for g in slate: print(g['away'], '@', g['home'], round(g['E'], 3), g['mkt'] and round(g['mkt'], 3), round(g['margin'], 1), g['spread'], round(g['total'], 1), g['total_line'])
 print(avail_test); print(factors); print(ctx); print(ats, bets, bl)

@@ -1,7 +1,11 @@
 """NBA Game Intelligence v1.0 - pregame feature builder.
 Every feature for a game uses only games completed before that game's date."""
 import pandas as pd, numpy as np, math, json, sys
-RAW = '/tmp/nbadata/raw'
+import os as _os
+_ROOT = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+DATA = _os.environ.get('NBA_DATA', _os.path.join(_ROOT, 'data'))
+RAW = _os.path.join(DATA, 'raw'); JSONDIR = _os.path.join(DATA, 'json')
+WORK = _os.environ.get('NBA_WORK', _os.path.join(DATA, 'work')); _os.makedirs(WORK, exist_ok=True)
 SEASONS = range(2014, 2028)
 
 CITY = {  # lat, lon, UTC offset (standard time), altitude m
@@ -271,6 +275,6 @@ if __name__ == '__main__':
     import pickle, time
     t0 = time.time()
     feats, P, teams, sch, REPL, roster, gi = build()
-    feats.to_parquet('/tmp/nbawork/features.parquet')
-    pickle.dump({'P': P, 'REPL': REPL, 'roster': roster, 'gi': gi}, open('/tmp/nbawork/players_state.pkl', 'wb'))
+    feats.to_parquet(WORK + '/features.parquet')
+    pickle.dump({'P': P, 'REPL': REPL, 'roster': roster, 'gi': gi}, open(WORK + '/players_state.pkl', 'wb'))
     print(feats.shape, 'REPL', REPL, time.time()-t0)
