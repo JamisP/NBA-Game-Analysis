@@ -12,6 +12,7 @@ NBA game prediction model and dashboard, the basketball counterpart of [NHL-Dail
 Trained 2014-15 to 2021-22, regularisation chosen on 2022-23 and 2023-24, refit through 2023-24 and frozen. Holdout 2024-25 to Dec 16, 2026: 3,039 games, E 67.7% right. On the 1,461 games with a line, E Brier 0.2066 vs 0.2006 for the no-vig market (market clearly better). Historical absences are the ones that actually happened; live forecasts use the injury report.
 
 ## Run
+The simplest way is the standalone refresh: `python refresh/run_daily.py` (see [refresh/README.md](refresh/README.md)). The older manual steps:
 ```
 pip install -r requirements.txt
 # first run downloads ~15 MB of season files plus per-game summaries
@@ -19,7 +20,7 @@ sh pipeline/daily_refresh.sh 2026-12-17,2026-12-18 "pull time label"
 ```
 `daily_refresh.sh` expects `live/injuries_<date>.txt` (team nickname|player|status|note) and `live/odds_<date>.json` pulled from site.api.espn.com beforehand (the cloud workspace can't reach ESPN, so these are pulled through a browser). It rebuilds features (`features.py`, walk-forward, pregame only), trains/evaluates (`train.py`, `build_data.py`), writes `site/data.json` and appends to `locks/forecast_locks.csv`.
 
-Scripts use `/tmp/nbadata` and `/tmp/nbawork` as working folders and `/mnt/project-files/nba` as the project store; change those paths to run elsewhere.
+Pipeline scripts keep downloads and working files in `data/` inside the repo (set `NBA_DATA` or `NBA_WORK` to move them). `daily_refresh.sh` is the older Claude-workspace version and still uses `/mnt/project-files/nba`.
 
 `locks/` holds timestamped pregame forecasts. They are never edited after tip-off.
 

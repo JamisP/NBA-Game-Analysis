@@ -1,10 +1,15 @@
 """Train sub-models A-E on 2015-2022, tune on 2023-24, refit on 2015-2024, freeze, evaluate on 2025-2027 holdout."""
 import pandas as pd, numpy as np, json, pickle
+import os as _os
+_ROOT = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+DATA = _os.environ.get('NBA_DATA', _os.path.join(_ROOT, 'data'))
+RAW = _os.path.join(DATA, 'raw'); JSONDIR = _os.path.join(DATA, 'json')
+WORK = _os.environ.get('NBA_WORK', _os.path.join(DATA, 'work')); _os.makedirs(WORK, exist_ok=True)
 from sklearn.linear_model import LogisticRegression, Ridge
 from sklearn.preprocessing import StandardScaler
 
-F = pd.read_parquet('/tmp/nbawork/features.parquet')
-O = pd.read_csv('/tmp/nbawork/odds_refs.csv', dtype={'game_id': str})
+F = pd.read_parquet(WORK + '/features.parquet')
+O = pd.read_csv(WORK + '/odds_refs.csv', dtype={'game_id': str})
 
 def prep(F):
     d = F.copy()
@@ -91,7 +96,7 @@ def run():
     lg = done.groupby('season').total.mean().to_dict()
     rt = Ridge(alpha=10).fit(sct.transform(trf2[tcols].fillna(0)), trf2.total)
     resid_sd = float(np.std(trf.margin - rm.predict(scm.transform(trf[SETS['E']].fillna(0)))))
-    pickle.dump({'models': models, 'rm': rm, 'scm': scm, 'rt': rt, 'sct': sct, 'tcols': tcols, 'resid_sd': resid_sd, 'best': best}, open('/tmp/nbawork/frozen.pkl', 'wb'))
+    pickle.dump({'models': models, 'rm': rm, 'scm': scm, 'rt': rt, 'sct': sct, 'tcols': tcols, 'resid_sd': resid_sd, 'best': best}, open(WORK + '/frozen.pkl', 'wb'))
     return d, done, models, rm, scm, rt, sct, tcols, resid_sd, valid, best, trf
 
 if __name__ == '__main__':

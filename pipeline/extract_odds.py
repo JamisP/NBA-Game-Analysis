@@ -1,6 +1,11 @@
 import json,os,sys,glob,csv
+import os as _os
+_ROOT = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+DATA = _os.environ.get('NBA_DATA', _os.path.join(_ROOT, 'data'))
+RAW = _os.path.join(DATA, 'raw'); JSONDIR = _os.path.join(DATA, 'json')
+WORK = _os.environ.get('NBA_WORK', _os.path.join(DATA, 'work')); _os.makedirs(WORK, exist_ok=True)
 rows=[]
-for f in glob.glob('/tmp/nbadata/json/*.json'):
+for f in glob.glob(JSONDIR + '/*.json'):
     gid=os.path.basename(f)[:-5]
     try: j=json.load(open(f))
     except Exception: continue
@@ -19,5 +24,5 @@ for f in glob.glob('/tmp/nbadata/json/*.json'):
        'home_fav':(o.get('homeTeamOdds') or {}).get('favorite') if o else None,
        'ref1':offs[0] if len(offs)>0 else None,'ref2':offs[1] if len(offs)>1 else None,'ref3':offs[2] if len(offs)>2 else None}
     rows.append(r)
-w=csv.DictWriter(open('/tmp/nbawork/odds_refs.csv','w'),fieldnames=list(rows[0].keys()));w.writeheader();w.writerows(rows)
+w=csv.DictWriter(open(WORK + '/odds_refs.csv','w'),fieldnames=list(rows[0].keys()));w.writeheader();w.writerows(rows)
 print(len(rows))
