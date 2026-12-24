@@ -1,7 +1,7 @@
 """Pull today's NBA odds (ESPN scoreboard, DraftKings) and the ESPN injury report.
 
 Writes live/odds_<first date>.json and live/injuries_<first date>.txt in the formats build_data.py reads:
-  odds:     {"pulled_utc", "source", "games": [[id, start_utc, away, home, provider, details, total, home_spread, home_ml, away_ml], ...]}
+  odds:     {"pulled_utc", "source", "games": [[id, start_utc, away, home, provider, details, total, home_spread, home_ml, away_ml, home_spread_odds, away_spread_odds], ...]}
   injuries: team nickname|player|status|short comment (first 45 characters)
 
 Usage: python refresh/fetch_live.py 2026-12-21,2026-12-22
@@ -28,14 +28,27 @@ def ml(o, side):
     return f'+{int(v)}' if int(v) > 0 else str(int(v))
 
 
+def spread_odds(o, side):
+    """Price of that side's spread, like '-110', or None when ESPN doesn't send one."""
+    try:
+        v = o['pointSpread'][side]['close']['odds']
+        if v not in (None, '', 'OFF'):
+            return str(v)
+    except (KeyError, TypeError):
+        pass
+    v = (o.get(f'{side}TeamOdds') or {}).get('spreadOdds')
+    return None if v is None else str(int(v))
+
+
 def game_row(e):
     c = e['competitions'][0]
     t = {x['homeAway']: x['team']['abbreviation'] for x in c['competitors']}
     row = [str(e['id']), e['date'], t['away'], t['home']]
     o = (c.get('odds') or [None])[0]
     if not o or ml(o, 'home') is None or ml(o, 'away') is None:
-        return row + [None] * 6
-    return row + [o.get('provider', {}).get('name'), o.get('details'), o.get('overUnder'), o.get('spread'), ml(o, 'home'), ml(o, 'away')]
+        return row + [None] * 8
+    return row + [o.get('provider', {}).get('name'), o.get('details'), o.get('overUnder'), o.get('spread'), ml(o, 'home'), ml(o, 'away'),
+                  spread_odds(o, 'home'), spread_odds(o, 'away')]
 
 
 def pull(dates):

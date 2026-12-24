@@ -35,7 +35,7 @@ function init(){
   document.querySelectorAll('[data-how]').forEach(b=>b.addEventListener('click',()=>{howTab=b.dataset.how;renderHowTab();history.replaceState(null,'','#how-'+howTab)}));
   $('backBtn').addEventListener('click',()=>go('today'));
   addEventListener('hashchange',route);
-  renderScoreTables(); renderToday(); renderTeams(); renderPlayers(); renderAvail(); renderHistory(); renderPerf(); renderData();
+  renderScoreTables(); renderToday(); renderBets(); renderTeams(); renderPlayers(); renderAvail(); renderHistory(); renderPerf(); renderData();
   $('teamSort').addEventListener('change',renderTeams);$('plQ').addEventListener('input',renderPlayers);$('plSort').addEventListener('change',renderPlayers);
   $('avTeam').addEventListener('change',renderAvail);
   $('histQ').addEventListener('input',renderHistory);$('histSeason').addEventListener('change',renderHistory);
@@ -55,7 +55,7 @@ function route(){
 }
 function go(v){if(v==='how'){show('how');history.replaceState(null,'','#how-'+howTab)}else{show(v);history.replaceState(null,'','#'+v)}scrollTo({top:0})}
 function show(v){
-  ['today','game','teams','players','avail','how'].forEach(s=>$(s).hidden=s!==v);
+  ['today','game','bets','teams','players','avail','how'].forEach(s=>$(s).hidden=s!==v);
   document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===v||(v==='game'&&b.dataset.tab==='today')));
   if(v==='how')renderHowTab();
 }
@@ -100,7 +100,7 @@ function renderGlance(gs){
   out.push(!withLine?'No betting lines posted yet for this date.':gaps.length?`Biggest disagreement with the betting market: <b>${esc(gaps[0][0].away)} at ${esc(gaps[0][0].home)}</b>. Our model is ${gaps[0][1].pts.toFixed(0)} points higher on ${esc(gaps[0][1].t)}.`:'Our model and the betting market are within 3 points on every game with a line.');
   const dd=gs.flatMap(doubtful).sort((a,b)=>b.val-a.val);
   out.push(dd.length?`Players in doubt who matter most: ${dd.slice(0,3).map(x=>`<b>${esc(x.name)}</b> (${esc(x.team)}, ${pct(x.p)} to play)`).join(', ')}.`:'No key rotation player is listed as day-to-day.');
-  $('glance').innerHTML=out.map(x=>`<li>${x}</li>`).join('');
+  $('glance').innerHTML=out.map(x=>`<li>${x}</li>`).join(''); betGlance();
 }
 function renderScoreCard(){
   const E=D.records.find(r=>r.key==='E'), M=D.records.find(r=>r.key==='mkt'), H=D.holdout.find(r=>r.key==='E'), LL=D.live_locks;

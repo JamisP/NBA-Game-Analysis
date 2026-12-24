@@ -27,6 +27,11 @@ def has_games(season, dates):
     return bool(ts.isin(dates).any())
 
 
+def betting_plan():
+    """Grade past picks and add new ones inside the $50 allowance; site/betplan.json is the page's data and the ledger."""
+    subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'betting', 'plan.py'), os.path.join(SITE, 'data.json'), os.path.join(SITE, 'betplan.json')], check=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--date', help='first slate date, YYYY-MM-DD (default: today in Eastern time)')
@@ -48,6 +53,7 @@ def main():
     run('build_data.py', {'LIVE_DATES': ','.join(dates), 'INJ': os.path.join(ROOT, 'live', f'injuries_{dates[0]}.txt'),
                           'ODDS': os.path.join(ROOT, 'live', f'odds_{dates[0]}.json'), 'INJ_PULL': label, 'LOCKDIR': LOCKS})
     shutil.copy(os.path.join(WORK, 'data.json'), os.path.join(SITE, 'data.json'))
+    betting_plan()
     print('site/data.json updated; forecasts appended to locks/forecast_locks.csv')
 
 

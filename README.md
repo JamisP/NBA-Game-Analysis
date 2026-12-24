@@ -31,3 +31,8 @@ Pipeline scripts keep downloads and working files in `data/` inside the repo (se
 - **How the model works** (`#how-<tab>`): every accuracy, method and data tab from v1.0.
 
 It is built from the files in `site/beta/` (`python3 site/beta/build.py`) and reads `site/data.json`, so the daily refresh only needs to publish `data.json`.
+
+## Betting plan ($50 per day)
+`python betting/plan.py site/data.json site/betplan.json` grades earlier picks and adds paper bets for today's games, plus tomorrow's that tip before 5 PM ET: moneylines and spreads, giving or taking points. The rules match the NHL plan: win chance = 50% model E + 50% no-vig market, 3% minimum edge, prices from -200 to +200, one bet per game, quarter Kelly on a $500 bankroll, $15 maximum, never more than $50 per day. When a feed has no spread price, -110 is assumed and marked with * on the page.
+
+`site/betplan.json` is the ledger as well as the page's data, so always run the script on the latest copy. Picks are never changed once written. `refresh/run_daily.py` runs this step. On past games these rules lost money (-8.6% on $4,630 staked, Nov 24, 2025 to Dec 22, 2026); the Betting plan tab shows the breakdown.

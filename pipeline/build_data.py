@@ -229,9 +229,10 @@ for j, r in enumerate(sl.itertuples()):
         why[g] = float(sum(parts[j, ci[c]] for c in cols))
     why['Home court'] += float(mE.m.intercept_[0])
     lg = LO.get(r.game_id)
-    mk = spread = tl = hml = aml = None; prov = None
+    mk = spread = tl = hml = aml = hso = aso = None; prov = None
     if lg and lg[8]:
         hml, aml = lg[8], lg[9]; ph, pa = imp(hml), imp(aml); mk = ph/(ph+pa); spread = lg[7]; tl = lg[6]; prov = lg[4]
+        if len(lg) > 11: hso, aso = lg[10], lg[11]  # spread prices, only used by the betting plan
     ts = pd.Timestamp(r.ts).tz_convert('America/New_York')
     hm_, am_ = r.pred_total/2 + r.pred_margin/2, r.pred_total/2 - r.pred_margin/2
     side = {}
@@ -241,7 +242,7 @@ for j, r in enumerate(sl.itertuples()):
         side[sd]['out'] = [{'name': p['name'], 'status': p['status'], 'p': p['p_play'], 'val': p['val'], 'mpg': p['mpg'], 'note': p['note']} for p in AV[t] if p['p_play'] < 1]
         side[sd]['proj'] = project_players(t)
     slate.append({'id': r.game_id, 'date': r.date, 'time': ts.strftime('%-I:%M %p'), 'home': T[r.home]['ab'], 'away': T[r.away]['ab'], 'hid': r.home, 'aid': r.away,
-                  'A': r.A, 'B': r.B, 'C': r.C, 'D': r.D, 'E': r.E, 'elo': r.elo_p, 'mkt': mk, 'spread': spread, 'total_line': tl, 'home_ml': hml, 'away_ml': aml, 'provider': prov,
+                  'A': r.A, 'B': r.B, 'C': r.C, 'D': r.D, 'E': r.E, 'elo': r.elo_p, 'mkt': mk, 'spread': spread, 'total_line': tl, 'home_ml': hml, 'away_ml': aml, 'home_spread_odds': hso, 'away_spread_odds': aso, 'provider': prov,
                   'margin': r.pred_margin, 'total': r.pred_total, 'hp': round(hm_), 'ap': round(am_), 'why': why, 'venue': r.venue_city, 'neutral': int(r.neutral),
                   'alt_a': int(r.alt_a), 'side': side})
 
